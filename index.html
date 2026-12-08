@@ -1,0 +1,508 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ماشین‌حساب آلپای لیفت</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one narrow mobile column. Step 1 picks the product type; the remaining steps and the price bar appear after that. */
+:root {
+  --bg: #F2F3F5;
+  --surface: #FFFFFF;
+  --fg: #1D222A;
+  --muted: #626B78;
+  --line: #DADDE2;
+  --accent: #FDB515;
+  --on-accent: #1D222A;
+  --accent-ink: #8F6200;
+  --ok-bg: #E8F3EA;
+  --ok-fg: #1F6B36;
+  --font-body: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+  --font-brand: "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151A; --surface: #1B1F26; --fg: #F1F2F4; --muted: #9BA3AF; --line: #2B313A;
+    --accent: #FDB515; --on-accent: #14171C; --accent-ink: #FDB515; --ok-bg: #18301F; --ok-fg: #7CD698;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151A; --surface: #1B1F26; --fg: #F1F2F4; --muted: #9BA3AF; --line: #2B313A;
+  --accent: #FDB515; --on-accent: #14171C; --accent-ink: #FDB515; --ok-bg: #18301F; --ok-fg: #7CD698;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.7;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+body.has-type { padding-block-end: 150px; }
+.app { direction: rtl; max-width: 540px; margin-inline: auto; display: flex; flex-direction: column; gap: 14px; }
+#rest { display: flex; flex-direction: column; gap: 14px; }
+#rest[hidden], .card[hidden] { display: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* header */
+.head { display: flex; align-items: center; gap: 14px; padding-block: 4px 2px; }
+.mark { flex: none; width: 64px; height: 56px; }
+.brand { direction: ltr; font-family: var(--font-brand); font-weight: 800; line-height: .92; text-transform: uppercase; }
+.brand .a { display: block; font-size: 30px; letter-spacing: .02em; color: var(--muted); }
+.brand .l { display: block; font-size: 38px; color: var(--accent); text-transform: none; }
+.head .txt { flex: 1; min-width: 0; }
+.head h1 { margin: 0; font-size: 18px; font-weight: 800; text-wrap: balance; line-height: 1.5; }
+.head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.head p a { color: var(--fg); font-weight: 800; text-decoration: none; border-bottom: 2px solid var(--accent); }
+
+/* cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.card h2 .n { font-family: var(--font-brand); font-size: 15px; background: var(--accent); color: var(--on-accent); border-radius: 6px; min-width: 24px; height: 24px; display: grid; place-items: center; flex: none; }
+
+/* type picker */
+.types { display: flex; flex-direction: column; gap: 10px; }
+.type { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; text-align: right; width: 100%; border: 2px solid var(--line); background: transparent; border-radius: 12px; padding: 14px; min-width: 0; }
+.type .ring { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); margin-top: 3px; display: grid; place-items: center; }
+.type .ring::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: transparent; }
+.type[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.type[aria-pressed="true"] .ring { border-color: var(--accent); }
+.type[aria-pressed="true"] .ring::after { background: var(--accent); }
+.type b { display: block; font-size: 17px; font-weight: 800; }
+.type .d { display: block; color: var(--muted); font-size: 13px; line-height: 1.7; margin-top: 2px; }
+.type .from { display: inline-block; margin-top: 6px; font-size: 12.5px; font-weight: 600; color: var(--accent-ink); }
+
+/* schematic */
+.view { padding: 8px 8px 4px; }
+.view svg { display: block; width: 100%; height: auto; max-height: 340px; direction: ltr; }
+.view .cap { margin: 0; text-align: center; color: var(--muted); font-size: 12px; padding-bottom: 8px; }
+.s-shaft { fill: none; stroke: var(--muted); stroke-width: 2.5; }
+.s-shaft.open { stroke-dasharray: 7 6; }
+.s-mat-mdf { fill: rgba(169, 116, 79, .22); }
+.s-mat-metal { fill: rgba(120, 130, 145, .28); }
+.s-mat-glass { fill: rgba(91, 168, 214, .20); }
+.s-floor { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.s-cabin { fill: var(--accent); stroke: var(--on-accent); stroke-width: 1.5; }
+.s-rail { fill: none; stroke: var(--on-accent); stroke-width: 1.5; }
+.s-door { fill: var(--accent); }
+.s-dim { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+.s-txt { fill: var(--muted); font-size: 11px; font-family: var(--font-body); }
+.s-txt.b { fill: var(--fg); font-weight: 600; }
+
+/* segmented */
+.seg { display: grid; gap: 8px; }
+.seg button { border: 2px solid var(--line); background: transparent; border-radius: 10px; min-height: 48px; font-weight: 800; font-size: 18px; }
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.seg.txt button { font-size: 14px; font-weight: 600; }
+.seg.txt button[aria-pressed="true"] { font-weight: 800; }
+.seg.two { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.seg.two button { min-height: 40px; font-size: 13px; font-weight: 600; }
+.hintline { margin: 8px 0 0; font-size: 12.5px; color: var(--ok-fg); }
+
+/* fixed height note */
+.hfix { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 12px; background: var(--bg); border-radius: 10px; margin-bottom: 4px; }
+.hfix b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.hfix small { display: block; color: var(--muted); font-size: 12px; }
+
+/* sliders */
+.ctl { padding-block: 10px; }
+.ctl .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ctl label { font-weight: 600; }
+.ctl output { font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
+.ctl .track { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.ctl input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 32px; }
+.ctl + .ctl { border-top: 1px solid var(--line); }
+.step { flex: none; width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--line); background: transparent; font-size: 20px; line-height: 1; }
+.step:active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.useful { margin: 6px 0 0; font-size: 12.5px; background: var(--ok-bg); color: var(--ok-fg); border-radius: 8px; padding: 4px 10px; }
+.cap-note { margin: 12px 0 0; font-size: 13px; background: var(--bg); border-radius: 10px; padding: 8px 12px; }
+
+/* doors */
+.doors { display: flex; flex-direction: column; gap: 10px; }
+.door { display: grid; grid-template-columns: 82px 1fr; align-items: center; gap: 10px; min-width: 0; }
+.door span { font-weight: 600; }
+
+/* request */
+.req p { margin: 0 0 10px; color: var(--muted); }
+.req textarea { width: 100%; min-height: 170px; resize: none; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 13.5px; direction: rtl; }
+.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; gap: 8px; width: 100%; min-height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 800; text-decoration: none; margin-top: 10px; }
+.btn.ghost { background: transparent; border: 2px solid var(--line); color: var(--fg); }
+.contact { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--bg); text-align: center; }
+.contact small { display: block; color: var(--muted); font-size: 13px; }
+.contact a { color: var(--fg); font-weight: 800; font-size: 20px; text-decoration: none; }
+.fine { font-size: 12px; color: var(--muted); margin: 6px 4px 0; }
+
+/* sticky price bar */
+.bar {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 20;
+  background: var(--surface); border-top: 3px solid var(--accent);
+  padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+}
+.bar[hidden] { display: none; }
+.bar .in { direction: rtl; max-width: 540px; margin-inline: auto; display: flex; align-items: center; gap: 12px; }
+.bar .p { flex: 1; min-width: 0; }
+.bar .lab { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.bar .lab i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-fg); display: inline-block; flex: none; }
+.bar .val { font-size: 21px; font-weight: 800; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.bar .val small { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-inline-start: 4px; }
+.bar .sub { font-size: 12px; color: var(--accent-ink); }
+.bar .go { flex: none; margin: 0; width: auto; padding-inline: 16px; min-height: 46px; }
+@media (prefers-reduced-motion: no-preference) { .val { transition: opacity .15s; } .val.tick { opacity: .45; } }
+</style>
+
+<div class="app" lang="fa" dir="rtl">
+  <header class="head">
+    <svg class="mark" viewBox="0 0 64 56" aria-hidden="true">
+      <g fill="#626B78">
+        <circle cx="22" cy="6" r="4.6"/><circle cx="11" cy="17" r="4.6"/><circle cx="33" cy="17" r="4.6"/><circle cx="4" cy="28" r="4.6"/><circle cx="44" cy="28" r="4.6"/>
+      </g>
+      <g fill="#FDB515">
+        <circle cx="22" cy="28" r="4.6"/><circle cx="56" cy="28" r="4.6"/><circle cx="33" cy="39" r="4.6"/><circle cx="44" cy="39" r="4.6"/><circle cx="38" cy="50" r="4.6"/>
+      </g>
+    </svg>
+    <div class="brand" aria-label="Alpay Lift"><span class="a">Alpay</span><span class="l">Lift</span></div>
+    <div class="txt">
+      <h1>بالابر و آسانسور خانگی هیدرولیک</h1>
+      <p>جهت اطلاعات بیشتر و مشاوره:<br><a href="tel:09335864435"><span class="num">۰۹۳۳۵۸۶۴۴۳۵</span></a> ذبیحی</p>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="h-type">
+    <h2 id="h-type"><span class="n">1</span>نوع محصول را انتخاب کنید</h2>
+    <div class="types" id="types"></div>
+  </section>
+
+  <div id="rest" hidden>
+    <section class="card" id="stopsCard">
+      <h2><span class="n">2</span>تعداد ایستگاه (توقف)</h2>
+      <div class="seg" id="stops" style="grid-template-columns: repeat(4, 1fr)"></div>
+      <p class="hintline" id="stopsHint"></p>
+    </section>
+
+    <section class="card view" aria-label="نمای کلی">
+      <svg id="schem" viewBox="0 0 260 330" role="img" aria-label="نقشه شماتیک"></svg>
+      <p class="cap" id="schemCap"></p>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">3</span><span id="matTitle">جنس بدنه</span></h2>
+      <div class="seg txt" id="mats" style="grid-template-columns: repeat(3, 1fr)"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">4</span>ارتفاع و ابعاد</h2>
+      <div class="hfix">
+        <div><span>ارتفاع کل جابه‌جایی</span><small>کف تا کف هر طبقه ۳٫۵ متر</small></div>
+        <b id="oh"></b>
+      </div>
+      <div class="ctl">
+        <div class="row"><label for="rl" id="ll">طول</label><output id="ol" for="rl"></output></div>
+        <div class="track">
+          <button class="step" type="button" data-for="rl" data-d="1" aria-label="بیشتر">+</button>
+          <input id="rl" type="range" step="5">
+          <button class="step" type="button" data-for="rl" data-d="-1" aria-label="کمتر">−</button>
+        </div>
+        <p class="useful" id="ul"></p>
+      </div>
+      <div class="ctl">
+        <div class="row"><label for="rw" id="lw">عرض</label><output id="ow" for="rw"></output></div>
+        <div class="track">
+          <button class="step" type="button" data-for="rw" data-d="1" aria-label="بیشتر">+</button>
+          <input id="rw" type="range" step="5">
+          <button class="step" type="button" data-for="rw" data-d="-1" aria-label="کمتر">−</button>
+        </div>
+        <p class="useful" id="uw"></p>
+      </div>
+      <p class="cap-note" id="persons"></p>
+    </section>
+
+    <section class="card" id="doorsCard">
+      <h2><span class="n">5</span>درب هر ایستگاه</h2>
+      <div class="doors" id="doors"></div>
+    </section>
+
+    <section class="card req" id="req">
+      <h2><span class="n" id="nReq">6</span>دریافت قیمت نهایی</h2>
+      <p>مشخصات انتخابی شما اینجاست. کپی کنید و در دایرکت اینستاگرام برایمان بفرستید یا تماس بگیرید تا قیمت نهایی و زمان بازدید را اعلام کنیم.</p>
+      <textarea id="summary" readonly aria-label="خلاصه مشخصات"></textarea>
+      <button class="btn" type="button" id="copy">کپی مشخصات</button>
+      <a class="btn ghost" id="ig" href="https://instagram.com/alpaylift" target="_blank" rel="noopener">باز کردن پیج @alpaylift</a>
+      <div class="contact">
+        <small>جهت اطلاعات بیشتر و مشاوره</small>
+        <a href="tel:09335864435"><span class="num">۰۹۳۳۵۸۶۴۴۳۵</span></a>
+        <small>ذبیحی</small>
+      </div>
+    </section>
+    <p class="fine">قیمت‌ها تقریبی و بر اساس تعداد توقف است. قیمت نهایی بعد از بازدید، اندازه‌گیری محل و انتخاب جنس مشخص می‌شود.</p>
+  </div>
+</div>
+
+<div class="bar" id="bar" role="region" aria-label="قیمت تقریبی" hidden>
+  <div class="in">
+    <div class="p">
+      <div class="lab"><i></i><span id="barLab">قیمت تقریبی</span></div>
+      <div class="val" id="val"></div>
+      <div class="sub" id="sub"></div>
+    </div>
+    <a class="btn go" href="#req" id="goReq">درخواست قیمت</a>
+  </div>
+</div>
+
+<script>
+(function () {
+  var FLOOR_H = 3.5; // meters, floor to floor
+  var MATS = { mdf: "ام‌دی‌اف", metal: "فلزی", glass: "شیشه‌ای" };
+  // Prices in million toman. [low, high]; high null means "and up".
+  var PRICES = {
+    guard: { 2: [295, 550], 3: [350, 600], 4: [400, 650], 5: [500, 740] },
+    cabin: { 2: [680, 750], 3: [730, 850], 4: [800, 950], 5: [870, 1000] },
+    home:  { 2: [980, null], 3: [1050, null], 4: [1150, null], 5: [1250, null] }
+  };
+  var TYPES = {
+    guard: {
+      name: "بالابر حفاظ‌دار",
+      desc: "سکوی متحرک با حفاظ دور تا دور، بدون کابین بسته. مناسب پله‌های کوتاه، حیاط و ورودی.",
+      len: [80, 150, 110], wid: [80, 120, 90], deduct: [10, 10],
+      noun: "سکو", where: "روی سکو", enclosed: false, hasDoors: false, matTitle: "جنس حفاظ"
+    },
+    cabin: {
+      name: "بالابر کابین‌دار",
+      desc: "کابین بسته. مناسب خانه‌های ویلایی و فضاهایی که چاه کامل آسانسور ندارند.",
+      len: [90, 140, 110], wid: [80, 120, 90], deduct: [15, 5],
+      noun: "کابین", where: "در کابین", enclosed: true, hasDoors: true, matTitle: "جنس بدنه"
+    },
+    home: {
+      name: "هوم لیفت (آسانسور خانگی)",
+      desc: "آسانسور کامل با چاه و کابین، تا ۵ ایستگاه برای خانه‌های چندطبقه.",
+      len: [80, 160, 105], wid: [80, 140, 100], deduct: [40, 5],
+      noun: "کابین", where: "در کابین", enclosed: true, hasDoors: true, matTitle: "جنس بدنه"
+    }
+  };
+  var ORDER = ["guard", "cabin", "home"];
+  var S = { type: null, stops: 2, len: 105, wid: 100, mat: "mdf", doors: [] };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var fa = function (n, o) { return new Intl.NumberFormat("fa-IR", o).format(n); };
+  var fa1 = function (n) { return fa(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 }); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var NS = "http://www.w3.org/2000/svg";
+  var T = function () { return TYPES[S.type]; };
+  var totalH = function () { return (S.stops - 1) * FLOOR_H; };
+
+  function persons() {
+    var t = T(), ul = S.len - t.deduct[0], uw = S.wid - t.deduct[1];
+    return Math.max(1, Math.floor((ul * uw / 10000) / 0.26));
+  }
+  function priceText(k, stops) {
+    var p = PRICES[k][stops];
+    return p[1] == null ? "از " + fa(p[0]) + " میلیون تومان به بالا" : fa(p[0]) + " تا " + fa(p[1]) + " میلیون تومان";
+  }
+
+  function renderTypes() {
+    var box = $("types"); box.textContent = "";
+    ORDER.forEach(function (k) {
+      var t = TYPES[k], low = PRICES[k][2][0], open = PRICES[k][2][1] == null;
+      var b = document.createElement("button"); b.type = "button"; b.className = "type"; b.dataset.k = k;
+      b.setAttribute("aria-pressed", S.type === k ? "true" : "false");
+      var ring = document.createElement("span"); ring.className = "ring";
+      var body = document.createElement("span");
+      var nm = document.createElement("b"); nm.textContent = t.name;
+      var d = document.createElement("span"); d.className = "d"; d.textContent = t.desc;
+      var f = document.createElement("span"); f.className = "from";
+      f.textContent = "شروع قیمت از " + fa(low) + " میلیون تومان" + (open ? " به بالا" : "");
+      body.appendChild(nm); body.appendChild(d); body.appendChild(f);
+      b.appendChild(ring); b.appendChild(body); box.appendChild(b);
+    });
+  }
+
+  function setType(k) {
+    var first = S.type === null;
+    S.type = k;
+    var t = T();
+    S.len = t.len[2]; S.wid = t.wid[2]; S.mat = "mdf";
+    var rl = $("rl"), rw = $("rw");
+    rl.min = t.len[0]; rl.max = t.len[1]; rw.min = t.wid[0]; rw.max = t.wid[1];
+    $("ll").textContent = "طول " + t.noun; $("lw").textContent = "عرض " + t.noun;
+    $("matTitle").textContent = t.matTitle;
+    $("doorsCard").hidden = !t.hasDoors;
+    $("nReq").textContent = t.hasDoors ? "6" : "5";
+    $("rest").hidden = false; $("bar").hidden = false;
+    document.body.classList.add("has-type");
+    S.doors = [];
+    S.stops = 2;
+    syncDoors();
+    renderTypes(); renderAll();
+    if (first) setTimeout(function () { $("stopsCard").scrollIntoView({ behavior: "smooth", block: "start" }); }, 30);
+  }
+
+  function syncDoors() {
+    while (S.doors.length < S.stops) S.doors.push(true);
+    S.doors.length = S.stops;
+  }
+
+  function renderStops() {
+    var box = $("stops"); box.textContent = "";
+    for (var n = 2; n <= 5; n++) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = fa(n); b.dataset.n = n;
+      b.setAttribute("aria-pressed", n === S.stops ? "true" : "false");
+      b.setAttribute("aria-label", fa(n) + " ایستگاه");
+      box.appendChild(b);
+    }
+    $("stopsHint").textContent = fa(S.stops) + " ایستگاه (" + fa(S.stops) + " توقف) انتخاب شده";
+  }
+
+  function renderMats() {
+    var box = $("mats"); box.textContent = "";
+    Object.keys(MATS).forEach(function (k) {
+      var b = document.createElement("button"); b.type = "button"; b.dataset.k = k;
+      b.textContent = MATS[k]; b.setAttribute("aria-pressed", S.mat === k ? "true" : "false");
+      box.appendChild(b);
+    });
+  }
+
+  function renderDoors() {
+    var box = $("doors"); box.textContent = "";
+    if (!T().hasDoors) return;
+    S.doors.forEach(function (d, i) {
+      var row = document.createElement("div"); row.className = "door";
+      var lab = document.createElement("span"); lab.textContent = "ایستگاه " + fa(i + 1);
+      var seg = document.createElement("div"); seg.className = "seg two";
+      [[true, "درب دارد"], [false, "بدون درب"]].forEach(function (o) {
+        var b = document.createElement("button"); b.type = "button";
+        b.textContent = o[1]; b.dataset.i = i; b.dataset.v = o[0] ? "1" : "0";
+        b.setAttribute("aria-pressed", d === o[0] ? "true" : "false");
+        seg.appendChild(b);
+      });
+      row.appendChild(lab); row.appendChild(seg); box.appendChild(row);
+    });
+  }
+
+  function renderValues() {
+    var t = T();
+    $("oh").textContent = fa1(totalH()) + " متر";
+    $("ol").textContent = fa(S.len) + " سانت";
+    $("ow").textContent = fa(S.wid) + " سانت";
+    $("ul").textContent = "طول مفید: " + fa(S.len - t.deduct[0]) + " سانت (منهای " + fa(t.deduct[0]) + " سانت)";
+    $("uw").textContent = "عرض مفید: " + fa(S.wid - t.deduct[1]) + " سانت (منهای " + fa(t.deduct[1]) + " سانت)";
+    $("persons").textContent = "حدود " + fa(persons()) + " نفر " + t.where + " جا می‌شود";
+    $("rl").value = S.len; $("rw").value = S.wid;
+  }
+
+  function renderPrice() {
+    var p = PRICES[S.type][S.stops], v = $("val");
+    v.classList.add("tick");
+    v.textContent = "";
+    v.appendChild(document.createTextNode(p[1] == null ? "از " + fa(p[0]) : fa(p[0]) + " تا " + fa(p[1])));
+    var s = document.createElement("small"); s.textContent = p[1] == null ? "میلیون تومان به بالا" : "میلیون تومان"; v.appendChild(s);
+    $("barLab").textContent = T().name + "، " + fa(S.stops) + " توقف";
+    $("sub").textContent = p[0] >= 1000 && p[1] == null ? "حدود " + fa(p[0] / 1000, { maximumFractionDigits: 2 }) + " میلیارد تومان به بالا" : "";
+    setTimeout(function () { v.classList.remove("tick"); }, 120);
+  }
+
+  function renderSummary() {
+    var t = T(), lines = [
+      "درخواست قیمت " + t.name,
+      "تعداد ایستگاه: " + fa(S.stops),
+      "ارتفاع کل: " + fa1(totalH()) + " متر (کف تا کف هر طبقه " + fa1(FLOOR_H) + " متر)",
+      t.matTitle + ": " + MATS[S.mat],
+      t.noun + ": " + fa(S.len) + " × " + fa(S.wid) + " سانتی‌متر (حدود " + fa(persons()) + " نفر)"
+    ];
+    if (t.hasDoors) {
+      lines.push("درب‌ها: " + S.doors.map(function (d, i) { return "ایستگاه " + fa(i + 1) + ": " + (d ? "درب دارد" : "بدون درب"); }).join("، "));
+    }
+    lines.push("قیمت تقریبی: " + priceText(S.type, S.stops));
+    $("summary").value = lines.join("\n");
+  }
+
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function renderSvg() {
+    var t = T(), svg = $("schem"); svg.textContent = "";
+    var top = 24, bottom = 304, x0 = 96, w = 84, n = S.stops;
+    var gap = (bottom - top - 40) / (n - 1);
+    svg.appendChild(el("rect", { "class": "s-shaft s-mat-" + S.mat + (t.enclosed ? "" : " open"), x: x0, y: top - 8, width: w, height: bottom - top + 16, rx: 3 }));
+    var ys = [];
+    for (var i = 0; i < n; i++) {
+      var y = bottom - 6 - i * gap; ys.push(y);
+      svg.appendChild(el("line", { "class": "s-floor", x1: 40, y1: y, x2: x0 + w + 22, y2: y }));
+      svg.appendChild(el("text", { "class": "s-txt b", x: 34, y: y + 4, "text-anchor": "end" }, fa(i + 1)));
+      if (t.hasDoors && S.doors[i]) svg.appendChild(el("rect", { "class": "s-door", x: x0 - 4, y: y - 30, width: 8, height: 30, rx: 1.5 }));
+    }
+    var cabW = clamp(S.wid / t.wid[1] * (w - 16), 40, w - 14);
+    var cx = x0 + (w - cabW) / 2;
+    if (t.enclosed) {
+      var cabH = clamp(S.len / t.len[1] * 40, 28, 40);
+      svg.appendChild(el("rect", { "class": "s-cabin", x: cx, y: ys[0] - cabH, width: cabW, height: cabH, rx: 3 }));
+    } else {
+      svg.appendChild(el("rect", { "class": "s-cabin", x: cx, y: ys[0] - 7, width: cabW, height: 7, rx: 1.5 }));
+      svg.appendChild(el("path", { "class": "s-rail", d: "M" + cx + " " + (ys[0] - 7) + " V" + (ys[0] - 26) + " H" + (cx + cabW) + " V" + (ys[0] - 7) }));
+      svg.appendChild(el("line", { "class": "s-rail", x1: cx, y1: ys[0] - 16, x2: cx + cabW, y2: ys[0] - 16 }));
+    }
+    var dx = x0 + w + 36;
+    svg.appendChild(el("line", { "class": "s-dim", x1: dx, y1: ys[n - 1], x2: dx, y2: ys[0] }));
+    svg.appendChild(el("line", { "class": "s-dim", x1: dx - 5, y1: ys[n - 1], x2: dx + 5, y2: ys[n - 1] }));
+    svg.appendChild(el("line", { "class": "s-dim", x1: dx - 5, y1: ys[0], x2: dx + 5, y2: ys[0] }));
+    var mid = (ys[0] + ys[n - 1]) / 2;
+    svg.appendChild(el("text", { "class": "s-txt b", x: dx + 16, y: mid, "text-anchor": "middle", transform: "rotate(90 " + (dx + 16) + " " + mid + ")" }, fa1(totalH()) + " متر"));
+    $("schemCap").textContent = "نمایش شماتیک " + t.name + "، " + fa(S.stops) + " ایستگاه، " + MATS[S.mat];
+  }
+
+  function renderAll() { renderStops(); renderMats(); renderDoors(); renderValues(); renderPrice(); renderSummary(); renderSvg(); }
+
+  // events
+  $("types").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (b && b.dataset.k !== S.type) setType(b.dataset.k);
+  });
+  $("stops").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    S.stops = +b.dataset.n; syncDoors(); renderAll();
+  });
+  $("mats").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    S.mat = b.dataset.k; renderAll();
+  });
+  $("doors").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    S.doors[+b.dataset.i] = b.dataset.v === "1"; renderAll();
+  });
+  function readRanges() {
+    S.len = +$("rl").value; S.wid = +$("rw").value;
+    renderValues(); renderSummary(); renderSvg();
+  }
+  ["rl", "rw"].forEach(function (id) { $(id).addEventListener("input", readRanges); });
+  document.querySelectorAll(".step").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var r = $(b.dataset.for), st = +r.step || 1;
+      r.value = clamp(+r.value + (+b.dataset.d) * st, +r.min, +r.max); readRanges();
+    });
+  });
+  $("copy").addEventListener("click", function () {
+    var b = $("copy"), ta = $("summary");
+    function done(msg) { b.textContent = msg; setTimeout(function () { b.textContent = "کپی مشخصات"; }, 2200); }
+    var p;
+    try { p = navigator.clipboard.writeText(ta.value); } catch (e) { p = Promise.reject(e); }
+    p.then(function () { done("کپی شد ✓"); }, function () { ta.focus(); ta.select(); done("متن انتخاب شد، کپی کنید"); });
+  });
+  $("goReq").addEventListener("click", function (e) {
+    e.preventDefault(); $("req").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  renderTypes();
+})();
+</script>
+
+</body></html>
